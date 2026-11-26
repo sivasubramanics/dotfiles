@@ -759,19 +759,31 @@ EOF
 }
 
 
-wttr() {
-    local location="${1}"
-    local request
+wttr () {
+    local unit="u"
+    local OPTIND=1
+    while getopts ":c" opt; do
+        case "$opt" in
+            c) unit="m" ;;
+            \?)
+                echo "Usage: wttr [-c] [location]" >&2
+                return 1
+                ;;
+        esac
+    done
+    shift $((OPTIND - 1))
 
-    if [ -z "$location" ]; then
-        # If no argument is provided, wttr.in automatically detects location via IP
-        request="wttr.in/"
-    else
-        request="wttr.in/${location}"
+    local location="${1}"
+    local request="wttr.in/"
+    [ -n "$location" ] && request="wttr.in/${location}"
+
+    local sep="?"
+    if [ "$(tput cols)" -lt 125 ]; then
+        request="${request}?n"
+        sep="&"
     fi
 
-    [ "$(tput cols)" -lt 125 ] && request+='?n'
-    curl -H "Accept-Language: ${LANG%_*}" --compressed "$request"
+    curl -H "Accept-Language: ${LANG%_*}" --compressed "${request}${sep}${unit}"
 }
 
 clock() {
